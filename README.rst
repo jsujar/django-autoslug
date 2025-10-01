@@ -4,8 +4,8 @@ django-autoslug
 .. image:: https://img.shields.io/coveralls/neithere/django-autoslug.svg
     :target: https://coveralls.io/r/neithere/django-autoslug
 
-.. image:: https://img.shields.io/travis/neithere/django-autoslug.svg
-    :target: https://travis-ci.org/neithere/django-autoslug
+.. image:: https://github.com/neithere/django-autoslug/actions/workflows/ci.yml/badge.svg
+    :target: https://github.com/neithere/django-autoslug/actions/workflows/ci.yml
 
 .. image:: https://img.shields.io/pypi/format/django-autoslug.svg
     :target: https://pypi.python.org/pypi/django-autoslug
@@ -37,20 +37,42 @@ c) use custom `slugify()` functions for better i18n.
 
 The field is highly configurable.
 
+Installation
+------------
+
+Install from PyPI:
+
+::
+
+    pip install django-autoslug
+
+Optional extras for transliteration:
+
+- ``pip install 'django-autoslug[cyrillic]'`` for ``pytils`` support.
+- ``pip install 'django-autoslug[translitcodec]'`` for ``translitcodec`` support.
+
 Requirements
 ------------
 
-*Python 2.7, 3.5 or PyPy*.
+Tested in CI with Python 3.11.
 
-*Django 1.7.10* or higher.
+Older Python/Django combinations may still work, but are not covered by the
+current CI matrix. On CI we pin to Django 4.2 (LTS).
 
-It may be possible to successfully use django-autoslug in other environments
-but they are not tested.
+Quickstart
+----------
 
-.. note::
+Add an ``AutoSlugField`` to your model. It will populate from another field
+and ensure uniqueness if configured to do so.
 
-  PyPy3 is not officially supported only because there were some problems with
-  permissions and `__pycache__` on CI unrelated to django-autoslug itself.
+.. code-block:: python
+
+    from django.db import models
+    from autoslug import AutoSlugField
+
+    class Article(models.Model):
+        title = models.CharField(max_length=200)
+        slug = AutoSlugField(populate_from='title')
 
 Examples
 --------
@@ -70,14 +92,14 @@ More complex example:
 
 .. code-block:: python
 
-    from django.db.models import CharField, DateField, ForeignKey, Model
+    from django.db.models import CharField, DateField, ForeignKey, Model, CASCADE
     from django.contrib.auth.models import User
     from autoslug import AutoSlugField
 
     class Article(Model):
         title = CharField(max_length=200)
         pub_date = DateField(auto_now_add=True)
-        author = ForeignKey(User)
+        author = ForeignKey(User, on_delete=CASCADE)
         slug = AutoSlugField(populate_from=lambda instance: instance.title,
                              unique_with=['author__name', 'pub_date__month'],
                              slugify=lambda value: value.replace(' ','-'))
@@ -97,6 +119,34 @@ by other developers. They are listed in `AUTHORS.rst`.
 Please feel free to file issues and/or submit patches.
 
 See `CONTRIBUTING.rst` for hints related to the preferred workflow.
+
+Settings
+--------
+
+Project-wide behavior can be customized via settings (see docs for details):
+
+- ``AUTOSLUG_SLUGIFY_FUNCTION``: dotted path or callable to define the slugify function used.
+- ``AUTOSLUG_MODELTRANSLATION_ENABLE``: set to ``True`` to enable experimental modeltranslation support.
+
+Development
+-----------
+
+Run the test suite locally:
+
+1) Create and activate a virtualenv.
+
+2) Install test dependencies:
+
+   - ``pip install -r requirements/testing.txt``
+   - ``pip install -r requirements/devel.txt``
+
+3) Run tests with coverage:
+
+   - ``coverage run --source=autoslug run_tests.py``
+   - ``coverage report -m`` or ``coverage xml``
+
+Continuous Integration runs on GitHub Actions (see the badge above). Coverage
+reports are uploaded to Coveralls.
 
 Licensing
 ---------
